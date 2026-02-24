@@ -1,0 +1,42 @@
+# Avisos diários no Telegram — 8h e 20h (horário de Brasília)
+# Configurar secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+
+name: Telegram Avisos Diários
+
+on:
+  schedule:
+    # 8h BRT = 11h UTC (segunda a sexta)
+    - cron: '0 11 * * 1-5'
+    # 20h BRT = 23h UTC (segunda a sexta)
+    - cron: '0 23 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      tipo:
+        description: 'morning ou evening'
+        required: true
+        default: 'morning'
+        type: choice
+        options:
+          - morning
+          - evening
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enviar aviso (manhã)
+        if: github.event_name == 'schedule' && github.event.schedule == '0 11 * * 1-5' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tipo == 'morning')
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/telegram-daily.js --morning
+
+      - name: Enviar aviso (noite)
+        if: github.event_name == 'schedule' && github.event.schedule == '0 23 * * 1-5' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tipo == 'evening')
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/telegram-daily.js --evening
